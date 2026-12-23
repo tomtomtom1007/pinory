@@ -1,54 +1,93 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Pinory 旅への招待</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Shippori+Mincho:wght@500&family=Zen+Kaku+Gothic+New&display=swap"><link rel="stylesheet" href="../style.css">
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Pinory への招待</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Shippori+Mincho:wght@500&family=Zen+Kaku+Gothic+New&display=swap"><link rel="stylesheet" href="../style.css">
 <style>
 .code{font-family:"Cormorant Garamond",serif;font-size:30px;letter-spacing:.12em;color:var(--gold);margin:6px 0 26px}
 .btn{display:block;text-align:center;text-decoration:none;font-family:"Zen Kaku Gothic New",sans-serif;font-size:15px;letter-spacing:.12em;padding:15px 18px;margin:0 0 12px;border:1px solid var(--ink);color:var(--ink)}
 .btn.primary{background:var(--ink);color:var(--paper)}
-[data-lang]{display:none}
+[hidden]{display:none!important}
 </style></head>
 <body><main>
 <p class="eyebrow">Invitation</p>
-
-<div data-lang="ja">
-<h1>旅への、招待です</h1>
+<h1 id="title"></h1>
 <div class="rule"></div>
-<p>切符のQRコードから来てくださって、ありがとうございます。Pinory をひらくと、この旅の仲間に加われます。行き先や予定、写真を、一緒に残せます。</p>
-<p class="small">招待コード</p>
-<p class="code" data-code></p>
-<a class="btn primary" data-open href="#">Pinory でひらく</a>
-<a class="btn" data-store href="#">App Store で Pinory を入れる</a>
-<p class="small">アプリを入れたら、もう一度このQRコードを読み込むか、アプリのメニューの「招待コードで旅に加わる」に上のコードを入れてください。</p>
-<nav><a href="../">Pinory</a><a href="../support/">サポート</a></nav>
-</div>
-
-<div data-lang="en">
-<h1>You’re invited on a journey</h1>
-<div class="rule"></div>
-<p>Thank you for scanning the ticket. Open Pinory to join this trip, and keep the places, plans and photos together.</p>
-<p class="small">Invite code</p>
-<p class="code" data-code></p>
-<a class="btn primary" data-open href="#">Open in Pinory</a>
-<a class="btn" data-store href="#">Get Pinory on the App Store</a>
-<p class="small">Once it’s installed, scan the code again, or enter the code above from “Join a journey with an invite code” in the app’s menu.</p>
-<nav><a href="../">Pinory</a><a href="../en/support/">Support</a></nav>
-</div>
+<p id="lead"></p>
+<p class="small" id="label"></p>
+<p class="code" id="code"></p>
+<a class="btn primary" id="go" href="#" hidden></a>
+<a class="btn primary" id="ios" href="#" hidden></a>
+<a class="btn primary" id="android" href="#" hidden></a>
+<a class="btn" id="open" href="#" hidden></a>
+<p class="small" id="after"></p>
+<nav><a href="../">Pinory</a><a id="support" href="../support/"></a></nav>
 
 <script>
-// App Store の URL（審査が通ってアプリの Apple ID が決まったら、ここに入れる）
-var APP_STORE_URL = 'https://apps.apple.com/search?term=Pinory';
-var ja = (navigator.language || '').toLowerCase().indexOf('ja') === 0;
-var lang = ja ? 'ja' : 'en';
-document.documentElement.lang = lang;
-document.title = ja ? 'Pinory 旅への招待' : 'Pinory — an invitation';
-document.querySelector('[data-lang="' + lang + '"]').style.display = 'block';
+var IOS_STORE = 'https://apps.apple.com/app/id6821693870';
+var ANDROID_ID = 'app.pinory.pinory';
+var q = new URLSearchParams(location.search);
 // 招待コードは英数字12文字だけを受け付ける
-var raw = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+var raw = (q.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 var code = raw.length === 12 ? raw : '';
-document.querySelectorAll('[data-code]').forEach(function (e) {
-  e.textContent = code ? code.slice(0, 4) + '-' + code.slice(4, 8) + '-' + code.slice(8) : '—';
-});
-document.querySelectorAll('[data-open]').forEach(function (e) {
-  if (code) e.href = 'pinory://join/' + code; else e.style.display = 'none';
-});
-document.querySelectorAll('[data-store]').forEach(function (e) { e.href = APP_STORE_URL; });
+// k=pair はふたりの手帳の招待。無ければ旅の招待（紙の切符のQRコード）
+var pair = q.get('k') === 'pair';
+var ja = (navigator.language || '').toLowerCase().indexOf('ja') === 0;
+var ua = navigator.userAgent;
+var android = /Android/i.test(ua);
+var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+
+var T = ja ? {
+  title: pair ? '相手から、招待が届いています' : '旅への、招待です',
+  lead: pair ? 'Pinory は、デートの計画も思い出も、ふたりで残せるアプリです。つながると、ふたりで同じ手帳を使えます。'
+             : 'Pinory をひらくと、この旅の仲間に加われます。行き先や予定、写真を、一緒に残せます。',
+  label: '招待コード', ios: 'App Store で Pinory を入れる', android: 'Google Play で Pinory を入れる',
+  go: 'Pinory でつながる', goTrip: 'Pinory でひらく', open: 'もう入れている方：Pinory でひらく',
+  afterIos: 'ボタンを押すと、招待がコピーされます。アプリを入れてひらき、「相手とつながる」の画面で「ペースト」を押してください。',
+  afterAndroid: 'アプリが入っていなければ、Google Play がひらきます。入れたあとにアプリをひらくと、招待が引き継がれます。',
+  after: 'スマートフォンでこのページをひらくか、アプリの中で上の招待コードを入力してください。',
+  none: '招待コードが見つかりませんでした。QRコードかリンクを、もう一度ひらいてください。', support: 'サポート'
+} : {
+  title: pair ? 'Your partner invited you' : 'You’re invited on a journey',
+  lead: pair ? 'Pinory is where couples keep their date plans and memories. Once you connect, you’ll share one journal.'
+             : 'Open Pinory to join this trip, and keep the places, plans and photos together.',
+  label: 'Invite code', ios: 'Get Pinory on the App Store', android: 'Get Pinory on Google Play',
+  go: 'Connect in Pinory', goTrip: 'Open in Pinory', open: 'Already have it? Open Pinory',
+  afterIos: 'Tapping the button copies your invite. Install and open the app, then tap “Paste” on the “Connect with your partner” screen.',
+  afterAndroid: 'If the app isn’t installed, Google Play opens. Your invite carries over when you open the app.',
+  after: 'Open this page on your phone, or enter the code above in the app.',
+  none: 'We couldn’t find an invite code. Please open the QR code or link again.', support: 'Support'
+};
+function $(id) { return document.getElementById(id); }
+function show(id, text, href) { var e = $(id); e.textContent = text; e.href = href; e.hidden = false; return e; }
+
+document.documentElement.lang = ja ? 'ja' : 'en';
+$('title').textContent = T.title;
+$('lead').textContent = T.lead;
+$('label').textContent = T.label;
+$('code').textContent = code ? code.slice(0, 4) + '-' + code.slice(4, 8) + '-' + code.slice(8) : '—';
+$('support').textContent = T.support;
+if (!ja) $('support').href = '../en/support/';
+
+var app = 'pinory://join/' + code;
+// Google Play のリンクに招待コードをつけておくと、入れたあとのアプリに届く
+var play = 'https://play.google.com/store/apps/details?id=' + ANDROID_ID + (code ? '&referrer=' + encodeURIComponent('join=' + code) : '');
+
+if (android && code) {
+  // 入っていればアプリが、入っていなければ Google Play がひらく
+  show('go', pair ? T.go : T.goTrip, 'intent://join/' + code + '#Intent;scheme=pinory;package=' + ANDROID_ID +
+    ';S.browser_fallback_url=' + encodeURIComponent(play) + ';end');
+  $('after').textContent = T.afterAndroid;
+} else if (ios) {
+  show('ios', T.ios, IOS_STORE).addEventListener('click', function (ev) {
+    if (!code || !navigator.clipboard) return;
+    ev.preventDefault();
+    var next = function () { location.href = IOS_STORE; };
+    navigator.clipboard.writeText(location.origin + location.pathname + '?c=' + code + (pair ? '&k=pair' : '')).then(next, next);
+  });
+  if (code) show('open', T.open, app);
+  $('after').textContent = T.afterIos;
+} else {
+  show('ios', T.ios, IOS_STORE);
+  show('android', T.android, play);
+  $('after').textContent = T.after;
+}
+if (!code) $('after').textContent = T.none;
 </script>
 </main></body></html>
