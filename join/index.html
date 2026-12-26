@@ -26,17 +26,18 @@ var q = new URLSearchParams(location.search);
 // 招待コードは英数字12文字だけを受け付ける
 var raw = (q.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 var code = raw.length === 12 ? raw : '';
-// k=pair はふたりの手帳の招待。無ければ旅の招待（紙の切符のQRコード）
+// k=pair はふたりの手帳の招待。無ければ、もう使えない旅ごとの招待（前に印刷した切符のQRコードなど）
 var pair = q.get('k') === 'pair';
+if (!pair) code = '';
 var ja = (navigator.language || '').toLowerCase().indexOf('ja') === 0;
 var ua = navigator.userAgent;
 var android = /Android/i.test(ua);
 var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 
 var T = ja ? {
-  title: pair ? '相手から、招待が届いています' : '旅への、招待です',
+  title: pair ? '相手から、招待が届いています' : 'この招待は終了しました',
   lead: pair ? 'Pinory は、デートの計画も思い出も、ふたりで残せるアプリです。つながると、ふたりで同じ手帳を使えます。'
-             : 'Pinory をひらくと、この旅の仲間に加われます。行き先や予定、写真を、一緒に残せます。',
+             : '旅ごとの招待は終わりました。Pinory で旅を一緒に見られるのは、ふたりの手帳の相手だけです。',
   label: '招待コード', ios: 'App Store で Pinory を入れる', android: 'Google Play で Pinory を入れる',
   go: 'Pinory でつながる', goTrip: 'Pinory でひらく', open: 'もう入れている方：Pinory でひらく',
   afterIos: 'ボタンを押すと、招待がコピーされます。アプリを入れてひらき、「相手とつながる」の画面で「ペースト」を押してください。',
@@ -44,9 +45,9 @@ var T = ja ? {
   after: 'スマートフォンでこのページをひらくか、アプリの中で上の招待コードを入力してください。',
   none: '招待コードが見つかりませんでした。QRコードかリンクを、もう一度ひらいてください。', support: 'サポート'
 } : {
-  title: pair ? 'Your partner invited you' : 'You’re invited on a journey',
+  title: pair ? 'Your partner invited you' : 'This invite is no longer available',
   lead: pair ? 'Pinory is where couples keep their date plans and memories. Once you connect, you’ll share one journal.'
-             : 'Open Pinory to join this trip, and keep the places, plans and photos together.',
+             : 'Trip invites have ended. In Pinory, trips are shared only with your partner.',
   label: 'Invite code', ios: 'Get Pinory on the App Store', android: 'Get Pinory on Google Play',
   go: 'Connect in Pinory', goTrip: 'Open in Pinory', open: 'Already have it? Open Pinory',
   afterIos: 'Tapping the button copies your invite. Install and open the app, then tap “Paste” on the “Connect with your partner” screen.',
@@ -88,6 +89,7 @@ if (android && code) {
   show('android', T.android, play);
   $('after').textContent = T.after;
 }
-if (!code) $('after').textContent = T.none;
+if (!code) $('after').textContent = pair ? T.none : '';
+if (!pair) ['label', 'code', 'ios', 'android'].forEach(function (id) { $(id).hidden = true; });
 </script>
 </main></body></html>
